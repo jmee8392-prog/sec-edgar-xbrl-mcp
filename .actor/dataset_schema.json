@@ -1,0 +1,199 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": [
+      "query",
+      "status",
+      "billable"
+    ],
+    "properties": {
+      "query": {
+        "type": "string",
+        "title": "Query",
+        "description": "Original ticker symbol or CIK string provided in the request."
+      },
+      "status": {
+        "type": "string",
+        "title": "Status",
+        "enum": [
+          "OK",
+          "NOT_FOUND",
+          "UPSTREAM_ERROR"
+        ],
+        "description": "Resolution status for the requested company."
+      },
+      "billable": {
+        "type": "boolean",
+        "title": "Billable",
+        "description": "True only when status is OK and the company snapshot was charged; false for NOT_FOUND or UPSTREAM_ERROR."
+      },
+      "cik": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "CIK",
+        "description": "10-digit zero-padded SEC Central Index Key (e.g. '0000320193')."
+      },
+      "ticker": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Ticker",
+        "description": "Normalized primary exchange ticker symbol (e.g. 'AAPL')."
+      },
+      "company_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Company Name",
+        "description": "Official SEC registrant name."
+      },
+      "recent_filings": {
+        "type": "array",
+        "title": "Recent Filings",
+        "description": "Most recent SEC submissions metadata ordered newest first.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "form": {
+              "type": "string",
+              "description": "SEC form type (e.g. '10-K', '10-Q', '8-K', '4')."
+            },
+            "filingDate": {
+              "type": "string",
+              "description": "Filing date in YYYY-MM-DD format."
+            },
+            "accessionNumber": {
+              "type": "string",
+              "description": "SEC accession number."
+            },
+            "primaryDocument": {
+              "type": "string",
+              "description": "Primary filing document filename."
+            }
+          }
+        }
+      },
+      "annual_revenue_usd": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "title": "Annual Revenue (USD)",
+        "description": "Latest annual 10-K / 10-K/A revenue in USD from US-GAAP XBRL tags."
+      },
+      "revenue_period_end": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Revenue Period End",
+        "description": "Fiscal period end date (YYYY-MM-DD) for annual_revenue_usd."
+      },
+      "revenue_tag_used": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Revenue XBRL Tag",
+        "description": "US-GAAP XBRL concept tag selected for annual_revenue_usd."
+      },
+      "revenue_yoy_pct": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "title": "Revenue YoY (%)",
+        "description": "Year-over-year percentage change against the prior annual 10-K period."
+      },
+      "annual_fcf_usd": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "title": "Annual Free Cash Flow (USD)",
+        "description": "Operating Cash Flow minus CapEx in USD when both share the latest annual period end."
+      }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "Company Snapshots",
+      "description": "Normalized SEC EDGAR 10-K financials and recent filings",
+      "transformation": {
+        "fields": [
+          "query",
+          "status",
+          "billable",
+          "ticker",
+          "cik",
+          "company_name",
+          "annual_revenue_usd",
+          "revenue_period_end",
+          "revenue_yoy_pct",
+          "annual_fcf_usd",
+          "revenue_tag_used",
+          "recent_filings"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "query": {
+            "label": "Query",
+            "format": "text"
+          },
+          "status": {
+            "label": "Status",
+            "format": "text"
+          },
+          "billable": {
+            "label": "Billable",
+            "format": "boolean"
+          },
+          "ticker": {
+            "label": "Ticker",
+            "format": "text"
+          },
+          "cik": {
+            "label": "CIK",
+            "format": "text"
+          },
+          "company_name": {
+            "label": "Company",
+            "format": "text"
+          },
+          "annual_revenue_usd": {
+            "label": "Revenue (USD)",
+            "format": "number"
+          },
+          "revenue_period_end": {
+            "label": "Period End",
+            "format": "text"
+          },
+          "revenue_yoy_pct": {
+            "label": "YoY %",
+            "format": "number"
+          },
+          "annual_fcf_usd": {
+            "label": "FCF (USD)",
+            "format": "number"
+          },
+          "revenue_tag_used": {
+            "label": "XBRL Tag",
+            "format": "text"
+          },
+          "recent_filings": {
+            "label": "Recent Filings",
+            "format": "array"
+          }
+        }
+      }
+    }
+  }
+}

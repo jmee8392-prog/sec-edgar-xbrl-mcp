@@ -1,0 +1,12 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "SEC EDGAR Normalized XBRL Company Snapshots",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Company Snapshots",
+      "description": "Normalized SEC EDGAR 10-K revenue, YoY %, Free Cash Flow, and recent filings per requested company.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}
