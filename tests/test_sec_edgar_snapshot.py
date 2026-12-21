@@ -303,3 +303,48 @@ def test_fetch_company_snapshots_dedup_pacing_multitag_fcf_and_unknown_ticker():
     # Pacing between consecutive requests (>= 0.12s)
     assert len(sleeps) == len(requested_urls) - 1
     assert all(s >= 0.12 for s in sleeps)
+
+
+def test_global_rate_lock_and_shared_tickers_cache_across_concurrent_threads(monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    import src.sec_edgar_snapshot as mod
+
+    monkeypatch.setattr(mod, "_TICKERS_CACHE", None)
+    monkeypatch.setattr(mod, "_LAST_SEC_REQUEST_TS", 0.0)
+
+    call_times: list[float] = []
+    ticker_fetches = 0
+    count_lock = threading.Lock()
+
+    def fake_default_get(url: str, headers: dict):
+        nonlocal ticker_fetches
+        with count_lock:
+            call_times.append(mod.time.monotonic())
+            if url == mod._TICKERS_URL:
+                ticker_fetches += 1
+        if url == mod._TICKERS_URL:
+            return {"0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}}
+        if url.endswith("submissions/CIK0000320193.json"):
+            return {"name": "Apple Inc.", "tickers": ["AAPL"], "filings": {"recent": {"form": [], "filingDate": [], "accessionNumber": [], "primaryDocument": []}}}
+        return {"units": {"USD": []}}
+
+    monkeypatch.setattr(mod, "default_http_get", fake_default_get)
+
+    def worker(_idx: int):
+        return mod.fetch_company_snapshots(
+            ["AAPL"],
+            user_agent="ConcurrentTest/1.0 (ops@example.com)",
+            min_interval_sec=0.05,
+        )
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        batches = list(pool.map(worker, range(5)))
+
+    assert all(len(b) == 1 and b[0]["status"] == "OK" for b in batches)
+    # Cached company_tickers.json across all 5 concurrent callers
+    assert ticker_fetches == 1
+    # Global pacing across concurrent threads (>= ~0.045s between successive HTTP calls)
+    deltas = [call_times[i] - call_times[i - 1] for i in range(1, len(call_times))]
+    assert len(deltas) >= 5
+    assert all(d >= 0.04 for d in deltas)

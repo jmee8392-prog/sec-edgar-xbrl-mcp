@@ -106,12 +106,8 @@ def _x402_pay_to() -> str | None:
     return os.getenv("X402_PAY_TO") or None
 
 
-def _x402_active(request_id: str | None) -> bool:
-    return (
-        bool(_x402_pay_to())
-        and not request_id
-        and not bool(os.getenv("APIFY_IS_AT_HOME"))
-    )
+def _x402_active() -> bool:
+    return bool(_x402_pay_to()) and not bool(os.getenv("APIFY_IS_AT_HOME"))
 
 
 def _payment_required_response(
@@ -173,7 +169,7 @@ async def _snapshots_endpoint(request) -> JSONResponse:
     req_id = request.headers.get("X-Actor-Request-ID")
     bill_with_apify = True
 
-    if _x402_active(req_id):
+    if _x402_active():
         pay_to = _x402_pay_to()
         assert pay_to is not None
         payment_required = x402_v2.build_payment_required_payload(
@@ -263,12 +259,20 @@ def create_app() -> Starlette:
             )
 
         arguments = params.arguments or {}
-        identifiers = arguments.get("identifiers") or []
-        if not isinstance(identifiers, list):
-            identifiers = [identifiers]
-        identifiers = [str(identifier) for identifier in identifiers]
+        raw_identifiers = arguments.get("identifiers")
+        if not isinstance(raw_identifiers, list) or not (1 <= len(raw_identifiers) <= 50):
+            return types.CallToolResult(
+                content=[
+                    types.TextContent(
+                        type="text",
+                        text="identifiers must be a list of 1 to 50 tickers or CIKs",
+                    )
+                ],
+                is_error=True,
+            )
+        identifiers = [str(identifier) for identifier in raw_identifiers]
         try:
-            max_filings = int(arguments.get("maxFilingsPerCompany", 5))
+            max_filings = max(1, min(25, int(arguments.get("maxFilingsPerCompany", 5))))
         except (TypeError, ValueError):
             max_filings = 5
 
@@ -342,21 +346,31 @@ def create_app() -> Starlette:
             try:
                 parsed = json.loads(body)
             except Exception:
-                parsed = None
+                response = JSONResponse({"error": "invalid_json"}, status_code=400)
+                await response(scope, replay_receive, send)
+                return
         messages = parsed if isinstance(parsed, list) else [parsed]
         call_arguments = _extract_mcp_call_arguments(messages)
         is_tools_call = bool(call_arguments)
 
-        if is_tools_call and _x402_active(req_id):
+        if is_tools_call:
+            for arguments in call_arguments:
+                raw_identifiers = arguments.get("identifiers")
+                if not isinstance(raw_identifiers, list) or not (1 <= len(raw_identifiers) <= 50):
+                    response = JSONResponse(
+                        {"error": "identifiers must be a list of 1 to 50 tickers or CIKs"},
+                        status_code=400,
+                    )
+                    await response(scope, replay_receive, send)
+                    return
+
+        if is_tools_call and _x402_active():
             pay_to = _x402_pay_to()
             assert pay_to is not None
             identifiers: list[str] = []
             for arguments in call_arguments:
                 raw_identifiers = arguments.get("identifiers") or []
-                if isinstance(raw_identifiers, list):
-                    identifiers.extend(str(v) for v in raw_identifiers)
-                else:
-                    identifiers.append(str(raw_identifiers))
+                identifiers.extend(str(v) for v in raw_identifiers)
             payment_required = x402_v2.build_payment_required_payload(
                 "/mcp",
                 pay_to,

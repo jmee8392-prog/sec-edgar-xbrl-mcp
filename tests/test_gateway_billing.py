@@ -297,3 +297,67 @@ def test_x402_v2_gating_on_rest_and_mcp(monkeypatch):
         assert facilitator_calls[1][0].endswith("/settle")
 
     assert charges == []
+
+
+def test_mcp_input_bounds_malformed_json_and_x402_header_spoof_protection(monkeypatch):
+    monkeypatch.setenv("X402_PAY_TO", "0x2222222222222222222222222222222222222222")
+    monkeypatch.delenv("APIFY_IS_AT_HOME", raising=False)
+
+    charges = []
+
+    async def fail_charge(*args, **kwargs):
+        charges.append(1)
+        raise AssertionError("Apify charge must not fire")
+
+    monkeypatch.setattr("src.server.Actor.charge", fail_charge)
+    monkeypatch.setattr("src.server.fetch_company_snapshots", _fake_snapshots_fixture)
+
+    app = create_app()
+    with TestClient(app) as client:
+        # 1. Malformed JSON to /mcp returns 400
+        bad_json = client.post(
+            "/mcp",
+            headers={"Accept": "application/json, text/event-stream", "Content-Type": "application/json"},
+            content=b"{broken-json",
+        )
+        assert bad_json.status_code == 400
+
+        # 2. >50 identifiers on /mcp tools/call returns 400 with 0 charges
+        too_many = client.post(
+            "/mcp",
+            headers={"Accept": "application/json, text/event-stream"},
+            json={
+                "jsonrpc": "2.0",
+                "id": 10,
+                "method": "tools/call",
+                "params": {"name": "get_sec_company_snapshots", "arguments": {"identifiers": [f"T{i}" for i in range(51)]}},
+            },
+        )
+        assert too_many.status_code == 400
+
+        # 3. Spoofing X-Actor-Request-ID outside Apify cannot bypass x402 402 challenge
+        spoof_rest = client.post(
+            "/v1/snapshots",
+            headers={"X-Actor-Request-ID": "spoofed-actor-req"},
+            json={"identifiers": ["AAPL"]},
+        )
+        assert spoof_rest.status_code == 402
+        assert spoof_rest.headers.get("PAYMENT-REQUIRED")
+
+        spoof_mcp = client.post(
+            "/mcp",
+            headers={
+                "Accept": "application/json, text/event-stream",
+                "X-Actor-Request-ID": "spoofed-actor-req",
+            },
+            json={
+                "jsonrpc": "2.0",
+                "id": 11,
+                "method": "tools/call",
+                "params": {"name": "get_sec_company_snapshots", "arguments": {"identifiers": ["AAPL"]}},
+            },
+        )
+        assert spoof_mcp.status_code == 402
+        assert spoof_mcp.headers.get("PAYMENT-REQUIRED")
+
+    assert charges == []

@@ -1,6 +1,7 @@
 import datetime
 import gzip
 import json
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -18,6 +19,29 @@ _REVENUE_TAGS = (
 )
 _OCF_TAG = "NetCashProvidedByUsedInOperatingActivities"
 _CAPEX_TAG = "PaymentsToAcquirePropertyPlantAndEquipment"
+_TICKERS_TTL_SEC = 3600.0
+
+_SEC_RATE_LOCK = threading.Lock()
+_LAST_SEC_REQUEST_TS = 0.0
+_TICKERS_CACHE_LOCK = threading.Lock()
+_TICKERS_CACHE: tuple[float, dict[str, dict]] | None = None
+
+
+def _acquire_global_sec_slot(
+    min_interval_sec: float,
+    sleep_fn: Callable[[float], Any] = time.sleep,
+) -> None:
+    global _LAST_SEC_REQUEST_TS
+    if min_interval_sec <= 0:
+        return
+    with _SEC_RATE_LOCK:
+        now = time.monotonic()
+        if _LAST_SEC_REQUEST_TS > 0.0:
+            elapsed = now - _LAST_SEC_REQUEST_TS
+            wait = min_interval_sec - elapsed
+            if wait > 0:
+                sleep_fn(wait)
+        _LAST_SEC_REQUEST_TS = time.monotonic()
 
 
 def normalize_cik(raw_cik: str | int) -> str:
@@ -211,6 +235,7 @@ def fetch_company_snapshots(
     ):
         raise ValueError("user_agent must be a non-empty string containing '@'")
 
+    use_global_shared = http_get is None
     getter = http_get or default_http_get
     headers = {
         "User-Agent": user_agent,
@@ -221,8 +246,11 @@ def fetch_company_snapshots(
 
     def get_json(url: str) -> dict:
         nonlocal request_count
-        if request_count > 0:
-            sleep_fn(min_interval_sec)
+        if use_global_shared:
+            _acquire_global_sec_slot(min_interval_sec, sleep_fn)
+        else:
+            if request_count > 0:
+                sleep_fn(min_interval_sec)
         request_count += 1
         return getter(url, headers)
 
@@ -230,14 +258,30 @@ def fetch_company_snapshots(
     tickers_failed = False
 
     def resolve_ticker(raw: str) -> tuple[dict | None, bool]:
+        global _TICKERS_CACHE
         nonlocal tickers_by_symbol, tickers_failed
         if tickers_by_symbol is None:
-            try:
-                payload = get_json(_TICKERS_URL)
-                tickers_by_symbol = _ticker_map(payload)
-            except Exception:
-                tickers_failed = True
-                tickers_by_symbol = {}
+            if use_global_shared:
+                with _TICKERS_CACHE_LOCK:
+                    now = time.monotonic()
+                    if _TICKERS_CACHE is not None and (now - _TICKERS_CACHE[0]) < _TICKERS_TTL_SEC:
+                        tickers_by_symbol = _TICKERS_CACHE[1]
+                    else:
+                        try:
+                            payload = get_json(_TICKERS_URL)
+                            parsed_map = _ticker_map(payload)
+                            _TICKERS_CACHE = (time.monotonic(), parsed_map)
+                            tickers_by_symbol = parsed_map
+                        except Exception:
+                            tickers_failed = True
+                            tickers_by_symbol = {}
+            else:
+                try:
+                    payload = get_json(_TICKERS_URL)
+                    tickers_by_symbol = _ticker_map(payload)
+                except Exception:
+                    tickers_failed = True
+                    tickers_by_symbol = {}
         return tickers_by_symbol.get(raw.strip().upper()), tickers_failed
 
     results: list[dict] = []
