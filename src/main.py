@@ -26,7 +26,7 @@ async def main() -> None:
             return
 
         actor_input = await Actor.get_input() or {}
-        identifiers = actor_input.get("identifiers") or []
+        identifiers = actor_input.get("identifiers") or ["AAPL"]
         max_filings = actor_input.get("maxFilingsPerCompany", 5)
         result = await execute_snapshots(identifiers, max_filings)
         items = result.get("items", []) if isinstance(result, dict) else result
