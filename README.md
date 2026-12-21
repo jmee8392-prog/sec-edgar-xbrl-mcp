@@ -45,7 +45,7 @@ Point any Streamable HTTP MCP client at `/mcp`:
   "mcpServers": {
     "sec-edgar-xbrl": {
       "type": "streamable-http",
-      "url": "https://<actor-standby-url>/mcp",
+      "url": "https://steadyedgar--sec-edgar-xbrl-snapshot-mcp.apify.actor/mcp",
       "headers": {
         "Authorization": "Bearer <APIFY_TOKEN>"
       }

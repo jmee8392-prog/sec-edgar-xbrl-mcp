@@ -10,7 +10,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://ethereal-xebec-ibs--sec-edgar-xbrl-snapshot-mcp.apify.actor/mcp"
+      "url": "https://steadyedgar--sec-edgar-xbrl-snapshot-mcp.apify.actor/mcp"
     }
   ]
 }
