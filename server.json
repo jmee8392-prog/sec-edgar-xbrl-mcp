@@ -1,0 +1,16 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jmee8392-prog/sec-edgar-xbrl",
+  "description": "Normalized SEC EDGAR 10-K revenue, YoY %, Free Cash Flow, and filings via Streamable HTTP MCP.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/jmee8392-prog/sec-edgar-xbrl-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ethereal-xebec-ibs--sec-edgar-xbrl-snapshot-mcp.apify.actor/mcp"
+    }
+  ]
+}
