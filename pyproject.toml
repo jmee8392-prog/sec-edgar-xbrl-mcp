@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sec-edgar-xbrl-mcp"
+version = "1.0.0"
+description = "Zero-cookie pure-HTTP SEC EDGAR Normalized Company Snapshot MCP & x402 v2 Server Actor"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "apify>=2.1.0",
+    "httpx>=0.27.0",
+    "starlette>=0.40.0",
+    "uvicorn>=0.30.0",
+    "mcp>=1.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

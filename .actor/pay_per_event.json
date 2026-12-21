@@ -1,0 +1,7 @@
+{
+  "company-snapshot": {
+    "eventTitle": "Normalized Company Snapshot",
+    "eventDescription": "Charged once per valid US public company snapshot delivered (status == 'OK' and billable == True). Unknown tickers, invalid CIKs, and upstream errors are never charged.",
+    "eventPriceUsd": 0.005
+  }
+}

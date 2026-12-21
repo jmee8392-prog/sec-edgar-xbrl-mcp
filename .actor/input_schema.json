@@ -1,0 +1,30 @@
+{
+  "title": "SEC EDGAR Normalized Company Snapshot Input",
+  "description": "Batch look up normalized annual revenue, restated YoY growth, Free Cash Flow, and recent filings for 1 to 50 US public companies by ticker or CIK.",
+  "type": "object",
+  "schemaVersion": 1,
+  "additionalProperties": false,
+  "properties": {
+    "identifiers": {
+      "title": "Tickers or CIKs",
+      "type": "array",
+      "description": "List of 1 to 50 stock tickers (e.g., AAPL, MSFT) or SEC CIK numbers (e.g., 0000320193). Duplicate CIKs are deduplicated automatically.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 50,
+      "prefill": ["AAPL", "MSFT"]
+    },
+    "maxFilingsPerCompany": {
+      "title": "Max Recent Filings per Company",
+      "type": "integer",
+      "description": "Maximum number of recent SEC filings (10-K, 10-Q, 8-K, Form 4) to attach per company snapshot.",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 25
+    }
+  },
+  "required": ["identifiers"]
+}

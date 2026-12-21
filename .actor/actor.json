@@ -1,0 +1,14 @@
+{
+  "actorSpecification": 1,
+  "name": "sec-edgar-xbrl-snapshot-mcp",
+  "title": "SEC EDGAR Normalized XBRL Financials & Filings (MCP)",
+  "description": "Deterministic SEC EDGAR company snapshot (10-K annual revenue, restated YoY %, Free Cash Flow, and recent filings) from official data.sec.gov JSON. Zero API key, batch-capable, unbilled on unknown tickers.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "dockerfile": "../Dockerfile",
+  "input": "./input_schema.json",
+  "usesStandbyMode": true,
+  "webServerMcpPath": "/mcp",
+  "minMemoryMbytes": 256,
+  "maxMemoryMbytes": 1024
+}
