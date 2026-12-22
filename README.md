@@ -1,3 +1,21 @@
+# SEC EDGAR 10-K Financials & Filings API (MCP & Batch)
+
+Pull clean, normalized **10-K annual revenue, restated YoY growth, Free Cash Flow, and recent SEC filings** directly from official `data.sec.gov` XBRL JSON—without parsing raw XBRL taxonomies, managing SEC rate limits, or setting up an API key.
+
+Works out of the box as a **Remote MCP Server** (Claude, Cursor, ChatGPT, Codex), a **REST API** (`POST /v1/snapshots`), or a **standard Apify batch run** exporting to JSON/CSV.
+
+### Why use this instead of raw EDGAR or web scrapers?
+- **Deterministic & restated:** Pulls directly from official SEC XBRL companyfacts—zero LLM hallucination, zero brittle HTML scraping.
+- **Batch-capable & deduplicated:** Pass tickers, CIKs, or company names in one call; billed once per unique valid CIK.
+- **Zero-risk pay-per-event pricing:** **$0.005 per valid snapshot** ($5 / 1,000 companies). Unknown tickers, validation errors, and health checks are **$0.00 (unbilled)**.
+
+### Common Use Cases
+- Giving Claude, Cursor, or financial AI agents grounded 10-K fundamentals before analysis.
+- Screening watchlists of public companies for revenue growth and Free Cash Flow in batch pipelines.
+- Enriching CRM records or equity research spreadsheets with verified SEC filing metadata.
+
+---
+
 # SEC EDGAR Normalized XBRL Financials & Filings (`sec-edgar-xbrl-mcp`)
 
 [![sec-edgar-xbrl MCP connector](https://glama.ai/mcp/connectors/io.github.jmee8392-prog/sec-edgar-xbrl/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.jmee8392-prog/sec-edgar-xbrl)
